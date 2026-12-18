@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    // Values read from the OnlyFans website. They can change when the site is updated.
+    'onlyfans' => [
+        'base_url' => env('ONLYFANS_BASE_URL', 'https://onlyfans.com'),
+        'app_token' => '33d57ade8c02dbc5a333db99ff9ae26a',
+        'sign' => [
+            'secret' => 'oSIxoXh1GzAwcIghMnXUtvhOGUf30Qse',
+            'prefix' => '69750',
+            'suffix' => '6b22cb2d',
+            'positions' => [26, 0, 11, 21, 17, 27, 15, 24, 6, 2, 26, 4, 13, 10, 25, 28, 36, 34, 9, 26, 3, 5, 21, 26, 9, 21, 7, 18, 39, 5, 8, 24],
+            'offset' => -556,
+        ],
+    ],
+
 ];
