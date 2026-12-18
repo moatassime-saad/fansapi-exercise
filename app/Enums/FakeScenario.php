@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * What the fake OnlyFans answers for a username.
+ */
+enum FakeScenario: string
+{
+    // HTTP 200, likes at the top level, revision 10.
+    case OldFormat = 'old_format';
+
+    // HTTP 200, likes inside a "profile" object, revision 11.
+    case NewFormat = 'new_format';
+
+    // HTTP 429, with no Retry-After header.
+    case RateLimited = 'rate_limited';
+
+    // HTTP 500, with an empty body.
+    case ServerError = 'server_error';
+}
