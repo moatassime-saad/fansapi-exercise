@@ -1,0 +1,61 @@
+The same workload on the FIXED handler, with the queue fix. One line per second, then the report.
+ok = successful refreshes, req = requests sent to the upstream.
+
+t=1s left=36 Account A: ok 0/30 req 0 | Account B: ok 0/6 req 0
+t=3s left=36 Account A: ok 0/30 req 0 | Account B: ok 0/6 req 0
+t=4s left=32 Account A: ok 0/30 req 1 | Account B: ok 4/6 req 4
+t=5s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=6s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=7s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=8s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=9s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=10s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=11s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=12s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=14s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=15s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=16s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=17s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=18s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=19s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=20s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=21s left=30 Account A: ok 0/30 req 1 | Account B: ok 6/6 req 6
+t=22s left=29 Account A: ok 1/30 req 2 | Account B: ok 6/6 req 6
+t=23s left=25 Account A: ok 5/30 req 6 | Account B: ok 6/6 req 6
+t=25s left=20 Account A: ok 10/30 req 11 | Account B: ok 6/6 req 6
+t=26s left=13 Account A: ok 17/30 req 18 | Account B: ok 6/6 req 6
+t=27s left=6 Account A: ok 24/30 req 25 | Account B: ok 6/6 req 6
+t=28s left=0 Account A: ok 30/30 req 31 | Account B: ok 6/6 req 6
+{
+    "handler": "fixed",
+    "jobs_not_finished": 0,
+    "Account A": {
+        "paused_until": "17:45:23",
+        "profiles": 30,
+        "attempts": 31,
+        "successful_refreshes": 30,
+        "attempts_per_successful_refresh": 1.03,
+        "profiles_with_the_new_likes": 30,
+        "longest_wait_of_a_job_seconds": 27.1
+    },
+    "Account B": {
+        "paused_until": null,
+        "profiles": 6,
+        "attempts": 6,
+        "successful_refreshes": 6,
+        "attempts_per_successful_refresh": 1,
+        "profiles_with_the_new_likes": 6,
+        "longest_wait_of_a_job_seconds": 3
+    }
+}
+
+Stored data after the run:
+Account A: 30 profiles hold 121000 likes, revision 11
+Account B: 6 profiles hold 121000 likes, revision 11
+
+Requests by account, result and attempt:
+Account A: 1 x rate_limited (HTTP 429), attempt 1
+Account A: 30 x success (HTTP 200), attempt 2
+Account B: 6 x success (HTTP 200), attempt 1
+
+Jobs that failed for good: 0

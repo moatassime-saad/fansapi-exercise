@@ -1,0 +1,53 @@
+$ php artisan test   (fixed handler, the default)
+
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.0
+Configuration: phpunit.xml
+
+Time: 00:00.384, Memory: 58.50 MB
+
+Example (Tests\Feature\Example)
+ ✔ The application returns a successful response
+
+Example (Tests\Unit\Example)
+ ✔ That true is true
+
+Profile Schedule (Tests\Feature\ProfileSchedule)
+ ✔ Only a profile above 100000 likes is refreshed every 24 hours
+ ✔ A refresh plans the next one and frees the profile
+ ✔ A job that fails for good frees the profile too
+ ✔ The scheduler queues only the profiles that are due
+ ✔ The scheduler does not queue work that is already pending
+ ✔ A claim that is too old is considered lost
+
+Profile Search (Tests\Feature\ProfileSearch)
+ ✔ Scout finds a profile by its username or its name
+
+Refresh Profile (Tests\Feature\RefreshProfile)
+ ✔ The old format is saved
+ ✔ The new format is saved
+ ✔ The real onlyfans format is saved
+ ✔ A name moved inside profile is saved
+ ✔ A body that is not json is rejected
+ ✔ An invalid name is rejected
+ ✔ An answer without a revision is rejected when the profile has one
+ ✔ Missing likes are invalid
+ ✔ Zero likes are valid
+ ✔ Negative likes are rejected
+ ✔ Non numeric likes are rejected
+ ✔ A rate limit keeps the last valid profile
+ ✔ A server error keeps the last valid profile
+ ✔ The same job run twice creates no duplicate
+ ✔ A username cannot have two profiles
+ ✔ An older response arriving last does not overwrite a newer one
+
+Refresh Retry (Tests\Feature\RefreshRetry)
+ ✔ A rate limit pauses the account and the job comes back later
+ ✔ A job of a paused account makes no request
+ ✔ A server error is tried again later
+ ✔ A timeout is tried again soon and keeps the last valid profile
+ ✔ A profile that does not exist fails with no retry
+ ✔ The job gives up after its last attempt
+
+OK (31 tests, 99 assertions)

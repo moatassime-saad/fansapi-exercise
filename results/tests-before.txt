@@ -1,0 +1,104 @@
+$ PROFILE_HANDLER=broken php artisan test   (the handler behind the incident)
+
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.0
+Configuration: phpunit.xml
+
+Time: 00:00.345, Memory: 58.50 MB
+
+Example (Tests\Feature\Example)
+ ✔ The application returns a successful response
+
+Example (Tests\Unit\Example)
+ ✔ That true is true
+
+Profile Schedule (Tests\Feature\ProfileSchedule)
+ ✔ Only a profile above 100000 likes is refreshed every 24 hours
+ ✔ A refresh plans the next one and frees the profile
+ ✔ A job that fails for good frees the profile too
+ ✔ The scheduler queues only the profiles that are due
+ ✔ The scheduler does not queue work that is already pending
+ ✔ A claim that is too old is considered lost
+
+Profile Search (Tests\Feature\ProfileSearch)
+ ✔ Scout finds a profile by its username or its name
+
+Refresh Profile (Tests\Feature\RefreshProfile)
+ ✔ The old format is saved
+ ✘ The new format is saved
+   │ Failed asserting that 0 is identical to 121000.
+   │ tests/Feature/RefreshProfileTest.php:65
+ ✘ The real onlyfans format is saved
+   │ Failed asserting that 0 is identical to 617384.
+   │ tests/Feature/RefreshProfileTest.php:79
+ ✘ A name moved inside profile is saved
+   │ Failed asserting that 0 is identical to 121000.
+   │ tests/Feature/RefreshProfileTest.php:90
+ ✘ A body that is not json is rejected
+   │ Failed asserting that 0 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:102
+ ✘ An invalid name is rejected
+   │ Failed asserting that 121000 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:111
+ ✘ An answer without a revision is rejected when the profile has one
+   │ Failed asserting that 500000 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:120
+ ✘ Missing likes are invalid
+   │ Failed asserting that 0 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:129
+ ✘ Zero likes are valid
+   │ Failed asserting that 10 is identical to 11.
+   │ tests/Feature/RefreshProfileTest.php:139
+ ✘ Negative likes are rejected
+   │ Failed asserting that -5 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:148
+ ✘ Non numeric likes are rejected
+   │ Failed asserting that 0 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:157
+ ✘ A rate limit keeps the last valid profile
+   │ Failed asserting that 0 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:168
+ ✘ A server error keeps the last valid profile
+   │ Failed asserting that 0 is identical to 120000.
+   │ tests/Feature/RefreshProfileTest.php:232
+   │ tests/Feature/RefreshProfileTest.php:177
+ ✔ The same job run twice creates no duplicate
+ ✔ A username cannot have two profiles
+ ✘ An older response arriving last does not overwrite a newer one
+   │ Failed asserting that 120000 is identical to 121000.
+   │ tests/Feature/RefreshProfileTest.php:213
+
+Refresh Retry (Tests\Feature\RefreshRetry)
+ ✘ A rate limit pauses the account and the job comes back later
+   │ Job was expected to be released, but was not.
+   │ Failed asserting that false is true.
+   │ vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php:252
+   │ tests/Feature/RefreshRetryTest.php:41
+ ✔ A job of a paused account makes no request
+ ✘ A server error is tried again later
+   │ Job was expected to be released, but was not.
+   │ Failed asserting that false is true.
+   │ vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php:252
+   │ tests/Feature/RefreshRetryTest.php:63
+ ✔ A timeout is tried again soon and keeps the last valid profile
+ ✘ A profile that does not exist fails with no retry
+   │ Job was expected to be manually failed, but was not.
+   │ Failed asserting that false is true.
+   │ vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php:167
+   │ tests/Feature/RefreshRetryTest.php:82
+ ✘ The job gives up after its last attempt
+   │ Job was expected to be manually failed, but was not.
+   │ Failed asserting that false is true.
+   │ vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php:167
+   │ tests/Feature/RefreshRetryTest.php:92
+
+FAILURES!
+Tests: 31, Assertions: 46, Failures: 17.

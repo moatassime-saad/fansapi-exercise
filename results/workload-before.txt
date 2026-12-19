@@ -1,0 +1,36 @@
+Two-account workload on the BROKEN handler (the incident). One line per second, then the report.
+ok = jobs reported as successful, req = requests sent to the upstream.
+
+t=1s left=36 Account A: ok 0/30 req 0 | Account B: ok 0/6 req 0
+t=2s left=32 Account A: ok 4/30 req 4 | Account B: ok 0/6 req 0
+t=3s left=26 Account A: ok 10/30 req 10 | Account B: ok 0/6 req 0
+t=4s left=18 Account A: ok 18/30 req 18 | Account B: ok 0/6 req 0
+t=6s left=12 Account A: ok 24/30 req 24 | Account B: ok 0/6 req 0
+t=7s left=5 Account A: ok 30/30 req 30 | Account B: ok 1/6 req 1
+t=8s left=0 Account A: ok 30/30 req 30 | Account B: ok 6/6 req 6
+{
+    "handler": "broken",
+    "jobs_not_finished": 0,
+    "Account A": {
+        "paused_until": null,
+        "profiles": 30,
+        "attempts": 30,
+        "successful_refreshes": 30,
+        "attempts_per_successful_refresh": 1,
+        "profiles_with_the_new_likes": 0,
+        "longest_wait_of_a_job_seconds": 5.9
+    },
+    "Account B": {
+        "paused_until": null,
+        "profiles": 6,
+        "attempts": 6,
+        "successful_refreshes": 6,
+        "attempts_per_successful_refresh": 1,
+        "profiles_with_the_new_likes": 0,
+        "longest_wait_of_a_job_seconds": 6.9
+    }
+}
+
+Stored data after the run:
+Account A: 30 profiles hold 0 likes, revision 10
+Account B: 6 profiles hold 0 likes, revision 10

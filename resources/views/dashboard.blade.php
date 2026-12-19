@@ -192,7 +192,7 @@
                 <h2>Fake OnlyFans</h2>
                 <span class="status" id="scenario-status">···</span>
             </header>
-            <p class="hint">Choose what the fake site answers. The dark button is the answer now.</p>
+            <p class="hint">Choose what the fake site answers. The dark button is the answer now. It only matters when the upstream above is the fake.</p>
             <div class="actions">
                 @foreach ($scenarios as $scenario)
                     <button type="button" data-scenario="{{ $scenario->value }}" onclick="setScenario('{{ $scenario->value }}')">{{ Str::headline($scenario->name) }}</button>
