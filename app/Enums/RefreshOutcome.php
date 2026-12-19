@@ -10,7 +10,7 @@ enum RefreshOutcome: string
     // Valid data was saved.
     case Success = 'success';
 
-    // Valid data, but an older revision than the stored one: ignored.
+    // The revision of the answer is missing, invalid or older than the stored one: ignored.
     case Stale = 'stale';
 
     // HTTP 429.

@@ -14,6 +14,9 @@ use Tests\TestCase;
 /**
  * The four cases of the brief: the format bug, failed requests,
  * duplicate execution and an older response arriving last.
+ *
+ * To see them fail on the handler behind the incident:
+ * PROFILE_HANDLER=broken php artisan test --filter=RefreshProfileTest
  */
 class RefreshProfileTest extends TestCase
 {
@@ -61,6 +64,95 @@ class RefreshProfileTest extends TestCase
 
         $this->assertSame(121000, $this->profile->likes);
         $this->assertSame(11, $this->profile->revision);
+    }
+
+    public function test_the_real_onlyfans_format_is_saved(): void
+    {
+        // The real OnlyFans sends no revision, so its profiles never have one.
+        $this->profile->update(['revision' => null]);
+
+        Http::fake(['*' => Http::response(['name' => 'Madison Ivy', 'favoritedCount' => 617376])]);
+
+        $this->refresh();
+
+        $this->assertSame(617376, $this->profile->likes);
+        $this->assertSame('Madison Ivy', $this->profile->name);
+    }
+
+    public function test_a_name_moved_inside_profile_is_saved(): void
+    {
+        Http::fake(['*' => Http::response(['profile' => ['likes' => 121000, 'name' => 'Madison Ivy'], 'revision' => 11])]);
+
+        $this->refresh();
+
+        $this->assertSame(121000, $this->profile->likes);
+        $this->assertSame('Madison Ivy', $this->profile->name);
+    }
+
+    // Validation of the answer.
+
+    public function test_a_body_that_is_not_json_is_rejected(): void
+    {
+        Http::fake(['*' => Http::response('<html>Service unavailable</html>')]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
+    }
+
+    public function test_an_invalid_name_is_rejected(): void
+    {
+        Http::fake(['*' => Http::response(['likes' => 121000, 'revision' => 11, 'name' => ['Madison', 'Ivy']])]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
+    }
+
+    public function test_an_answer_without_a_revision_is_rejected_when_the_profile_has_one(): void
+    {
+        Http::fake(['*' => Http::response(['likes' => 500000])]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
+    }
+
+    public function test_missing_likes_are_invalid(): void
+    {
+        Http::fake(['*' => Http::response(['revision' => 11])]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
+    }
+
+    public function test_zero_likes_are_valid(): void
+    {
+        Http::fake(['*' => Http::response(['likes' => 0, 'revision' => 11])]);
+
+        $this->refresh();
+
+        $this->assertSame(0, $this->profile->likes);
+        $this->assertSame(11, $this->profile->revision);
+    }
+
+    public function test_negative_likes_are_rejected(): void
+    {
+        Http::fake(['*' => Http::response(['likes' => -5, 'revision' => 11])]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
+    }
+
+    public function test_non_numeric_likes_are_rejected(): void
+    {
+        Http::fake(['*' => Http::response(['likes' => 'many', 'revision' => 11])]);
+
+        $this->refresh();
+
+        $this->assertLastValidProfileIsKept();
     }
 
     // Failed requests.

@@ -38,6 +38,10 @@ return [
     // Values read from the OnlyFans website. They can change when the site is updated.
     'onlyfans' => [
         'base_url' => env('ONLYFANS_BASE_URL', 'https://onlyfans.com'),
+
+        // Which handler reads the answers: "fixed", or "broken" to reproduce the incident.
+        'handler' => env('PROFILE_HANDLER', 'fixed'),
+
         'app_token' => '33d57ade8c02dbc5a333db99ff9ae26a',
         'sign' => [
             'secret' => 'oSIxoXh1GzAwcIghMnXUtvhOGUf30Qse',

@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Profile;
-use App\Services\OnlyFans\BrokenProfileHandler;
 use App\Services\OnlyFans\OnlyFansClient;
+use App\Services\OnlyFans\ProfileHandler;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Queue;
@@ -20,7 +20,7 @@ class RefreshProfileJob implements ShouldQueue
     /**
      * Fetch one profile from OnlyFans and save it.
      */
-    public function handle(OnlyFansClient $client, BrokenProfileHandler $handler): void
+    public function handle(OnlyFansClient $client, ProfileHandler $handler): void
     {
         $profile = Profile::find($this->profileId);
 
