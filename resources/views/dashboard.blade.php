@@ -49,9 +49,17 @@
         .chip b { margin-right: 8px; padding: 2px 7px; background: var(--ink); color: var(--paper); font-weight: 500; }
         a.chip:hover { background: var(--accent); color: #fff; }
 
+        /* Under the title: the username on the left, the handler switch on the right. */
+        .controls { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin: 40px 0 32px; }
+
         /* The username that every box works on. */
-        .profile { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 40px 0 32px; }
-        .profile span { text-transform: uppercase; letter-spacing: .18em; }
+        .profile { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+        .profile span, .handler span { text-transform: uppercase; letter-spacing: .18em; }
+
+        /* The handler the jobs use. The broken one is red, so it cannot be missed. */
+        .handler { display: flex; align-items: center; gap: 10px; }
+        .handler span { margin-right: 6px; }
+        button.active[data-handler="broken"] { background: var(--bad); color: #fff; box-shadow: 3px 3px 0 var(--ink); }
         .profile input {
             width: 320px; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--ink); outline: 0;
             background: transparent; color: var(--ink); font: 500 20px var(--mono);
@@ -156,11 +164,20 @@
         </div>
     </header>
 
-    <label class="profile">
-        <span>Profile</span>
-        <input id="username" value="madison420ivy" spellcheck="false" autocomplete="off" onchange="loadScenario()">
-        <small>Every box works on this username.</small>
-    </label>
+    <div class="controls">
+        <label class="profile">
+            <span>Profile</span>
+            <input id="username" value="madison420ivy" spellcheck="false" autocomplete="off" onchange="loadScenario()">
+            <small>Every box works on this username.</small>
+        </label>
+
+        <div class="handler">
+            <span>Handler</span>
+            @foreach ($handlers as $mode)
+                <button type="button" data-handler="{{ $mode->value }}" @class(['active' => $mode === $handler]) onclick="setHandler('{{ $mode->value }}')">{{ $mode->name }}</button>
+            @endforeach
+        </div>
+    </div>
 
     <main class="grid">
         <section class="card arrow" id="scenario">
@@ -216,6 +233,7 @@
             <p class="hint">What the database holds for this profile.</p>
             <div class="actions">
                 <button type="button" onclick="loadSaved()">Load saved</button>
+                <button type="button" onclick="resetProfile()">Reset profile</button>
             </div>
             <div class="split">
                 <div>
@@ -297,23 +315,28 @@
         }
     }
 
-    // Make the button of the scenario in use dark.
-    function markScenario(body) {
-        const { scenario } = JSON.parse(body);
-
-        document.querySelectorAll('[data-scenario]').forEach((button) => {
-            button.classList.toggle('active', button.dataset.scenario === scenario);
+    // In a group of buttons ("scenario" or "handler"), make the one in use dark.
+    function mark(group, value) {
+        document.querySelectorAll(`[data-${group}]`).forEach((button) => {
+            button.classList.toggle('active', button.dataset[group] === value);
         });
+    }
+
+    // Choose the handler the jobs use. The reply holds the new value.
+    async function setHandler(handler) {
+        const response = await fetch(`/dashboard/handler/${handler}`, { method: 'POST', headers: { Accept: 'application/json' } });
+
+        mark('handler', (await response.json()).handler);
     }
 
     // Read which answer the fake gives now.
     async function loadScenario() {
-        markScenario(await call('scenario', 'GET', `/dashboard/${username()}/scenario`));
+        mark('scenario', JSON.parse(await call('scenario', 'GET', `/dashboard/${username()}/scenario`)).scenario);
     }
 
     // Change the answer of the fake. Its reply already holds the new value.
     async function setScenario(scenario) {
-        markScenario(await call('scenario', 'POST', `/dashboard/${username()}/scenario/${scenario}`));
+        mark('scenario', JSON.parse(await call('scenario', 'POST', `/dashboard/${username()}/scenario/${scenario}`)).scenario);
     }
 
     function fetchUpstream() {
@@ -339,9 +362,19 @@
         loadSaved();
     }
 
-    // Read the saved profile and fill the numbers on the left.
+    // Read the saved profile.
     async function loadSaved() {
-        const profile = JSON.parse(await call('saved', 'GET', `/dashboard/${username()}/saved`));
+        showSaved(await call('saved', 'GET', `/dashboard/${username()}/saved`));
+    }
+
+    // Forget everything saved for the profile. The reply is the emptied profile.
+    async function resetProfile() {
+        showSaved(await call('saved', 'POST', `/dashboard/${username()}/reset`));
+    }
+
+    // Fill the numbers on the left of box 04 from a saved profile.
+    function showSaved(body) {
+        const profile = JSON.parse(body);
         const time = (value) => value ? value.replace('T', ' ').slice(0, 19) : 'null';
 
         document.getElementById('likes').textContent = profile.likes?.toLocaleString() ?? '—';

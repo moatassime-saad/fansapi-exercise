@@ -15,8 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // When a job asks for a ProfileHandler, the PROFILE_HANDLER setting decides which one it gets.
-        $this->app->bind(ProfileHandler::class, fn () => match (HandlerMode::from(config('services.onlyfans.handler'))) {
+        // When a job asks for a ProfileHandler, it gets the one in use now: fixed or broken.
+        $this->app->bind(ProfileHandler::class, fn () => match (HandlerMode::current()) {
             HandlerMode::Fixed => new FixedProfileHandler,
             HandlerMode::Broken => new BrokenProfileHandler,
         });

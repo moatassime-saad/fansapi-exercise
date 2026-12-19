@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FakeScenario;
+use App\Enums\HandlerMode;
 use App\Jobs\RefreshProfileJob;
 use App\Models\Account;
 use App\Models\Profile;
@@ -21,8 +22,20 @@ class DashboardController extends Controller
     {
         return view('dashboard', [
             'scenarios' => FakeScenario::cases(),
+            'handlers' => HandlerMode::cases(),
+            'handler' => HandlerMode::current(),
             'upstream' => config('services.onlyfans.base_url'),
         ]);
+    }
+
+    /**
+     * Choose which handler the jobs use: the fixed one, or the broken one.
+     */
+    public function handler(HandlerMode $handler): array
+    {
+        $handler->activate();
+
+        return ['handler' => HandlerMode::current()];
     }
 
     /**
@@ -73,5 +86,24 @@ class DashboardController extends Controller
     public function saved(string $username): JsonResponse
     {
         return response()->json(Profile::where('username', $username)->first());
+    }
+
+    /**
+     * Forget everything saved for one profile, as if it was never refreshed.
+     */
+    public function reset(string $username): JsonResponse
+    {
+        Profile::where('username', $username)->update([
+            'name' => null,
+            'likes' => null,
+            'revision' => null,
+            'data' => null,
+            'last_attempt_at' => null,
+            'last_success_at' => null,
+            'last_failed_at' => null,
+            'last_error' => null,
+        ]);
+
+        return $this->saved($username);
     }
 }

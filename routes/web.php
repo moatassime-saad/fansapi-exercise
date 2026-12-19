@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 Route::controller(DashboardController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/dashboard/jobs/{id}', 'job');
+    Route::post('/dashboard/handler/{handler}', 'handler');
+    Route::post('/dashboard/{username}/reset', 'reset');
     Route::get('/dashboard/{username}/scenario', 'scenario');
     Route::post('/dashboard/{username}/scenario/{scenario}', 'setScenario');
     Route::post('/dashboard/{username}/refresh', 'refresh');
