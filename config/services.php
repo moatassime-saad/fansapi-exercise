@@ -39,6 +39,9 @@ return [
     'onlyfans' => [
         'base_url' => env('ONLYFANS_BASE_URL', 'https://onlyfans.com'),
 
+        // Seconds a request waits for an answer. It must stay below the timeout of the job.
+        'timeout' => (int) env('ONLYFANS_TIMEOUT', 5),
+
         // Which handler reads the answers: "fixed", or "broken" to reproduce the incident.
         'handler' => env('PROFILE_HANDLER', 'fixed'),
 

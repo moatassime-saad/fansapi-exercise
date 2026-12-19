@@ -18,4 +18,10 @@ enum FakeScenario: string
 
     // HTTP 500, with an empty body.
     case ServerError = 'server_error';
+
+    // No answer before the timeout of the client.
+    case Timeout = 'timeout';
+
+    // HTTP 404: the profile does not exist.
+    case NotFound = 'not_found';
 }

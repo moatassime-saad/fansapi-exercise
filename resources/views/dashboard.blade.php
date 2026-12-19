@@ -217,7 +217,7 @@
                 <h2>Refresh job</h2>
                 <span class="status" id="refresh-status">···</span>
             </header>
-            <p class="hint">Put one refresh job on the queue, and follow it in Horizon until it ends.</p>
+            <p class="hint">Put one refresh job on the queue, and follow it until it ends. Every request it makes is listed, retries included.</p>
             <div class="actions">
                 <button type="button" onclick="queueRefresh()">Queue refresh</button>
             </div>
@@ -368,8 +368,8 @@
 
         let job = JSON.parse(await ask('refresh', 'POST', `/dashboard/${username()}/refresh`));
 
-        // Ask Horizon every half second, 60 times at most. The bar keeps moving all along.
-        for (let i = 0; i < 60 && ['pending', 'reserved'].includes(job.status); i++) {
+        // Ask Horizon every half second, for 4 minutes at most: a job that retries takes time.
+        for (let i = 0; i < 480 && ['pending', 'reserved'].includes(job.status); i++) {
             await new Promise((resolve) => setTimeout(resolve, 500));
 
             job = JSON.parse(await ask('refresh', 'GET', `/dashboard/jobs/${job.job_id}`));

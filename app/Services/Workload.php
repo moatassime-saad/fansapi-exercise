@@ -37,6 +37,9 @@ class Workload
      */
     public function run(): void
     {
+        // Never send this burst to the real site.
+        abort_unless(str_contains(config('services.onlyfans.base_url'), 'fake-onlyfans'), 409, 'The workload only runs against the fake OnlyFans.');
+
         $this->queue(self::ACCOUNT_A, self::ACCOUNT_A_PROFILES, rateLimited: true);
         $this->queue(self::ACCOUNT_B, self::ACCOUNT_B_PROFILES, rateLimited: false);
     }
@@ -64,6 +67,7 @@ class Workload
         // Start again from zero.
         RefreshAttempt::whereIn('profile_id', $account->profiles()->select('id'))->delete();
         $account->profiles()->delete();
+        $account->update(['paused_until' => null]);
 
         for ($number = 1; $number <= $profiles; $number++) {
             // The last valid profile of the brief: 120,000 likes, revision 10.
@@ -95,9 +99,13 @@ class Workload
 
         $attempts = $account->refreshAttempts()->count();
         $successes = $account->refreshAttempts()->where('outcome', RefreshOutcome::Success)->count();
-        $longestWaitMs = $account->refreshAttempts()->where('attempt', 1)->max('waited_ms');
+
+        // The wait of a job: from the moment it was queued to its first request to the upstream.
+        $firstRequests = RefreshAttempt::selectRaw('min(id)')->groupBy('profile_id');
+        $longestWaitMs = $account->refreshAttempts()->whereIn('refresh_attempts.id', $firstRequests)->max('waited_ms');
 
         return [
+            'paused_until' => $account->paused_until?->toTimeString(),
             'profiles' => $account->profiles()->count(),
             'attempts' => $attempts,
             'successful_refreshes' => $successes,

@@ -60,7 +60,19 @@ class FakeOnlyFans
             FakeScenario::OldFormat, FakeScenario::NewFormat => response()->json($this->fixture($scenario)),
             FakeScenario::RateLimited => $this->tooManyRequests(),
             FakeScenario::ServerError => response('', 500),
+            FakeScenario::Timeout => $this->tooLate(),
+            FakeScenario::NotFound => response()->json(['error' => ['code' => 0, 'message' => 'User not found']], 404),
         };
+    }
+
+    /**
+     * Answer two seconds after the client stopped waiting.
+     */
+    private function tooLate(): Response
+    {
+        Sleep::for(config('services.onlyfans.timeout') + 2)->seconds();
+
+        return response('', 504);
     }
 
     /**

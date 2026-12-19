@@ -3,19 +3,30 @@
 namespace App\Jobs;
 
 use App\Enums\RefreshOutcome;
+use App\Models\Account;
 use App\Models\Profile;
 use App\Services\OnlyFans\OnlyFansClient;
 use App\Services\OnlyFans\ProfileHandler;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Queue;
+use Illuminate\Queue\Attributes\Timeout;
+use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\Log;
 
+// A worker takes the same job 5 times at most, and kills it after 30 seconds.
+// After a crash that the job did not expect, the next try comes 10 seconds later.
 #[Queue('profile_refresh')]
+#[Tries(self::MAX_ATTEMPTS)]
+#[Timeout(30)]
+#[Backoff(10)]
 class RefreshProfileJob implements ShouldQueue
 {
     use Queueable;
+
+    public const MAX_ATTEMPTS = 5;
 
     // When the job was put on the queue, to know how long it waited.
     private float $queuedAt;
@@ -38,27 +49,78 @@ class RefreshProfileJob implements ShouldQueue
             return;
         }
 
+        $account = $profile->account;
+
+        // The account was rate limited a moment ago: wait for it, and make no request.
+        if ($account->secondsPaused() > 0) {
+            $this->log('refresh waiting', $profile, ['error' => 'The account is paused after a rate limit.']);
+            $this->retryIn($this->afterPause($account), 'The account is paused after a rate limit.');
+
+            return;
+        }
+
         $profile->update(['last_attempt_at' => now()]);
 
         try {
             $response = $client->fetchProfile($profile->username);
+            $outcome = $handler->handle($profile, $response);
         } catch (ConnectionException $e) {
-            // No answer at all: keep the last valid data, and the job fails.
+            // No answer in time: the last valid data stays.
+            $response = null;
+            $outcome = RefreshOutcome::Timeout;
             $profile->update(['last_failed_at' => now(), 'last_error' => $e->getMessage()]);
-
-            $this->record($profile, RefreshOutcome::Timeout, null, $waitedMs);
-
-            throw $e;
         }
 
-        $outcome = $handler->handle($profile, $response);
+        // A 429 pauses the whole account, so its other jobs stop calling the upstream.
+        if ($outcome === RefreshOutcome::RateLimited) {
+            $account->pause();
+        }
 
-        $this->record($profile, $outcome, $response->status(), $waitedMs);
+        $this->record($profile, $outcome, $response?->status(), $waitedMs);
+
+        match ($outcome) {
+            // Saved, or an older answer that changes nothing: the refresh is over.
+            RefreshOutcome::Success, RefreshOutcome::Stale => null,
+
+            // Rate limited: come back when the pause of the account is over.
+            RefreshOutcome::RateLimited => $this->retryIn($this->afterPause($account), $profile->last_error),
+
+            // Probably one slow request: try again soon.
+            RefreshOutcome::Timeout => $this->retryIn(5 * $this->attempts(), $profile->last_error),
+
+            // The upstream is in trouble: give it more time.
+            RefreshOutcome::ServerError => $this->retryIn(10 * $this->attempts(), $profile->last_error),
+
+            // Trying again cannot help: fail now, with no retry.
+            RefreshOutcome::InvalidResponse, RefreshOutcome::PermanentFailure => $this->fail($profile->last_error),
+        };
     }
 
     /**
-     * Keep a trace of this run: one row in refresh_attempts and one line in the log.
-     * No header, token or body goes in it.
+     * Put the job back on the queue for later. After the last attempt, it fails for good.
+     */
+    private function retryIn(int $seconds, string $reason): void
+    {
+        if ($this->attempts() >= self::MAX_ATTEMPTS) {
+            $this->fail("Gave up after {$this->attempts()} attempts. {$reason}");
+
+            return;
+        }
+
+        $this->release($seconds);
+    }
+
+    /**
+     * The seconds until the account is free again, plus 1 to 5 random seconds,
+     * so its jobs do not all come back at the same moment.
+     */
+    private function afterPause(Account $account): int
+    {
+        return $account->secondsPaused() + random_int(1, 5);
+    }
+
+    /**
+     * Keep a trace of one request to the upstream: one row in refresh_attempts and one line in the log.
      */
     private function record(Profile $profile, RefreshOutcome $outcome, ?int $status, int $waitedMs): void
     {
@@ -72,15 +134,27 @@ class RefreshProfileJob implements ShouldQueue
             'error' => $outcome === RefreshOutcome::Success ? null : $profile->last_error,
         ]);
 
-        Log::channel('refresh')->info("refresh {$outcome->value}", [
-            'account_id' => $profile->account_id,
-            'profile_id' => $profile->id,
-            'username' => $profile->username,
-            'job_id' => $attempt->job_id,
-            'attempt' => $attempt->attempt,
+        $this->log("refresh {$outcome->value}", $profile, [
             'waited_ms' => $waitedMs,
             'http_status' => $status,
             'error' => $attempt->error,
+            'memory_mb' => round(memory_get_peak_usage(true) / 1024 / 1024, 1),
+        ]);
+    }
+
+    /**
+     * Write one line in storage/logs/refresh.log: the account, the profile, the job and the attempt.
+     * No header, token or body goes in it.
+     */
+    private function log(string $message, Profile $profile, array $more = []): void
+    {
+        Log::channel('refresh')->info($message, [
+            'account_id' => $profile->account_id,
+            'profile_id' => $profile->id,
+            'username' => $profile->username,
+            'job_id' => $this->job?->getJobId(),
+            'attempt' => $this->attempts(),
+            ...$more,
         ]);
     }
 }

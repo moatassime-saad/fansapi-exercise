@@ -7,6 +7,7 @@ use App\Enums\HandlerMode;
 use App\Jobs\RefreshProfileJob;
 use App\Models\Account;
 use App\Models\Profile;
+use App\Models\RefreshAttempt;
 use App\Services\OnlyFans\FakeOnlyFans;
 use App\Services\Workload;
 use Illuminate\Http\JsonResponse;
@@ -73,13 +74,18 @@ class DashboardController extends Controller
     }
 
     /**
-     * Tell where one job is in Horizon: pending, reserved, completed or failed.
+     * Tell where one job is in Horizon (pending, reserved, completed or failed),
+     * and list every request it made to the upstream.
      */
     public function job(string $id, JobRepository $jobs): array
     {
         $job = $jobs->getJobs([$id])->first();
 
-        return ['job_id' => $id, 'status' => $job->status ?? 'unknown'];
+        return [
+            'job_id' => $id,
+            'status' => $job->status ?? 'unknown',
+            'requests' => RefreshAttempt::where('job_id', $id)->get(['attempt', 'outcome', 'http_status', 'error', 'created_at']),
+        ];
     }
 
     /**

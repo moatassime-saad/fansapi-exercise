@@ -15,7 +15,7 @@ class OnlyFansClient
         $path = "/api2/v2/users/{$username}";
         $time = (string) now()->getTimestampMs();
 
-        return Http::withHeaders([
+        return Http::timeout(config('services.onlyfans.timeout'))->withHeaders([
             'accept' => 'application/json',
             'app-token' => config('services.onlyfans.app_token'),
             'x-bc' => bin2hex(random_bytes(20)),
