@@ -187,6 +187,7 @@ class RefreshProfileTest extends TestCase
         $this->assertSame(1, Profile::count());
         $this->assertSame(120000, $this->profile->likes);
         $this->assertSame(10, $this->profile->revision);
+        $this->assertSame(2, $this->profile->refreshAttempts()->count(), 'Each run must leave its own trace.');
     }
 
     public function test_a_username_cannot_have_two_profiles(): void

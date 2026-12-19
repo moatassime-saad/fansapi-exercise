@@ -296,6 +296,20 @@
             <pre class="screen" id="schedule-body">Nothing yet.</pre>
             <p class="note" id="schedule-note">Not called yet.</p>
         </section>
+
+        <section class="card" id="replay">
+            <header>
+                <span class="step">07</span>
+                <h2>Replay</h2>
+                <span class="status" id="replay-status">···</span>
+            </header>
+            <p class="hint">Run one job, lose its acknowledgement as if the worker died after the database write, and let Redis deliver it a second time.</p>
+            <div class="actions">
+                <button type="button" onclick="replayJob()">Replay a job</button>
+            </div>
+            <pre class="screen" id="replay-body">Nothing yet.</pre>
+            <p class="note" id="replay-note">Not called yet.</p>
+        </section>
     </main>
 </div>
 
@@ -428,6 +442,13 @@
     // Move the next refresh of the profile to now. The reply is the profile, shown in box 04.
     async function makeDue() {
         showSaved(await call('saved', 'POST', `/dashboard/${username()}/due`));
+    }
+
+    // Deliver the same job twice. It takes about 3 seconds, then box 04 shows what is saved.
+    async function replayJob() {
+        await call('replay', 'POST', `/dashboard/${username()}/replay`);
+
+        loadSaved();
     }
 
     // Run the scheduler once. When it queued a job, the saved profile changes a moment later.

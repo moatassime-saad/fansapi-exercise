@@ -13,6 +13,8 @@ use App\Services\Workload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 use Illuminate\View\View;
 use Laravel\Horizon\Contracts\JobRepository;
 
@@ -144,6 +146,41 @@ class DashboardController extends Controller
         ]);
 
         return $this->saved($username);
+    }
+
+    /**
+     * Replay one job after its database write, as if the worker died before it told Redis "done".
+     */
+    public function replay(string $username): array
+    {
+        $account = Account::firstOrCreate(['name' => 'Test']);
+        $profile = Profile::firstOrCreate(['username' => $username], ['account_id' => $account->id]);
+
+        // The same Redis queue, but it gives a lost job back after 1 second and not 90, to keep the test short.
+        config(['queue.connections.replay' => ['retry_after' => 1] + config('queue.connections.redis')]);
+        $queue = Queue::connection('replay');
+
+        // The job goes on a queue of its own, so no Horizon worker takes it.
+        $job = new RefreshProfileJob($profile->id);
+        $queue->push($job, queue: 'replay');
+
+        // Delivery 1: a worker takes the job and runs it, the database is written. Then it dies: Redis is never told.
+        $first = $queue->pop('replay');
+        app()->call([$job->setJob($first), 'handle']);
+
+        Sleep::for(2)->seconds();
+
+        // Delivery 2: Redis gives the same job to another worker, and this one finishes it.
+        $second = $queue->pop('replay');
+        $second->fire();
+
+        return [
+            'delivery_1' => ['job_id' => $first->getJobId(), 'attempt' => 1],
+            'delivery_2' => ['job_id' => $second->getJobId(), 'attempt' => $second->attempts()],
+            'requests_of_this_job' => RefreshAttempt::where('job_id', $first->getJobId())->get(['attempt', 'outcome', 'http_status', 'revision']),
+            'profiles_with_this_username' => Profile::where('username', $username)->count(),
+            'saved' => $profile->fresh()->only(['likes', 'revision', 'last_success_at', 'locked_at']),
+        ];
     }
 
     /**
