@@ -114,6 +114,7 @@
             font: 11px/1.7 var(--mono); white-space: pre-wrap; word-break: break-word;
             outline: 3px solid transparent; outline-offset: 3px;
         }
+        .screen.tall { max-height: 520px; }
 
         /* The saved profile: the numbers on the left, the full row on the right. */
         .split { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 30px; }
@@ -258,6 +259,24 @@
             </div>
             <p class="note" id="saved-note">Not called yet.</p>
         </section>
+
+        <section class="card wide" id="workload">
+            <header>
+                <span class="step">05</span>
+                <h2>Two-account workload</h2>
+                <span class="status" id="workload-status">···</span>
+            </header>
+            <p class="hint">
+                {{ $workload::ACCOUNT_A }} has {{ $workload::ACCOUNT_A_PROFILES }} profiles and is rate limited for {{ $workload::RATE_LIMIT_SECONDS }} seconds.
+                {{ $workload::ACCOUNT_B }} has {{ $workload::ACCOUNT_B_PROFILES }} profiles and is healthy. All their jobs are queued at once, account A first.
+            </p>
+            <div class="actions">
+                <button type="button" onclick="runWorkload()">Run workload</button>
+                <button type="button" onclick="loadReport()">Load report</button>
+            </div>
+            <pre class="screen tall" id="workload-body">Nothing yet.</pre>
+            <p class="note" id="workload-note">Not called yet.</p>
+        </section>
     </main>
 </div>
 
@@ -383,6 +402,27 @@
         document.getElementById('last_success_at').textContent = time(profile.last_success_at);
         document.getElementById('last_failed_at').textContent = time(profile.last_failed_at);
         document.getElementById('last_error').textContent = profile.last_error ?? 'null';
+    }
+
+    // Start the workload, then read its report every second until every job is finished.
+    async function runWorkload() {
+        loading('workload', true);
+
+        let report = JSON.parse(await ask('workload', 'POST', '/dashboard/workload'));
+
+        // 120 times at most. The bar keeps moving all along.
+        for (let i = 0; i < 120 && report.jobs_not_finished > 0; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+
+            report = JSON.parse(await ask('workload', 'GET', '/dashboard/workload'));
+        }
+
+        loading('workload', false);
+        ring('workload');
+    }
+
+    function loadReport() {
+        call('workload', 'GET', '/dashboard/workload');
     }
 
     // Asked once when the page opens. After that, nothing is called without a click.

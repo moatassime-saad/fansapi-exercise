@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'profile_id',
     'job_id',
     'attempt',
+    'waited_ms',
     'outcome',
     'http_status',
     'revision',

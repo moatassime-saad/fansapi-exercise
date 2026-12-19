@@ -6,12 +6,16 @@ use App\Enums\FakeScenario;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 
 /**
  * A fake OnlyFans, for the tests and the workload. It never calls the real site.
  */
 class FakeOnlyFans
 {
+    // How long the fake takes to answer.
+    public const LATENCY_MS = 300;
+
     /**
      * Choose what the fake answers for one username.
      * With seconds, it goes back to the old format after that time.
@@ -30,17 +34,41 @@ class FakeOnlyFans
     }
 
     /**
+     * Rate limit one username for some seconds, whatever its scenario.
+     * When the time is over, its scenario answers again.
+     */
+    public function rateLimit(string $username, int $seconds): void
+    {
+        Cache::put("fake-onlyfans-limit:{$username}", true, $seconds);
+    }
+
+    /**
      * Answer the way the upstream would for this username.
      */
     public function respond(string $username): JsonResponse|Response
     {
+        // A real site takes time to answer.
+        Sleep::for(self::LATENCY_MS)->milliseconds();
+
+        if (Cache::has("fake-onlyfans-limit:{$username}")) {
+            return $this->tooManyRequests();
+        }
+
         $scenario = $this->scenario($username);
 
         return match ($scenario) {
             FakeScenario::OldFormat, FakeScenario::NewFormat => response()->json($this->fixture($scenario)),
-            FakeScenario::RateLimited => response()->json(['error' => ['code' => 429, 'message' => 'Too many requests']], 429),
+            FakeScenario::RateLimited => $this->tooManyRequests(),
             FakeScenario::ServerError => response('', 500),
         };
+    }
+
+    /**
+     * A 429 with no Retry-After header, as in the brief.
+     */
+    private function tooManyRequests(): JsonResponse
+    {
+        return response()->json(['error' => ['code' => 429, 'message' => 'Too many requests']], 429);
     }
 
     /**

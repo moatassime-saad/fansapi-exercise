@@ -8,6 +8,8 @@ Route::controller(DashboardController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/dashboard/jobs/{id}', 'job');
     Route::post('/dashboard/handler/{handler}', 'handler');
+    Route::post('/dashboard/workload', 'runWorkload');
+    Route::get('/dashboard/workload', 'workload');
     Route::post('/dashboard/{username}/reset', 'reset');
     Route::get('/dashboard/{username}/scenario', 'scenario');
     Route::post('/dashboard/{username}/scenario/{scenario}', 'setScenario');

@@ -65,6 +65,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // One line per refresh attempt: account, profile, job, attempt and result.
+        'refresh' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/refresh.log'),
+            'level' => 'info',
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

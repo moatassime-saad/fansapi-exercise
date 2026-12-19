@@ -8,6 +8,7 @@ use App\Jobs\RefreshProfileJob;
 use App\Models\Account;
 use App\Models\Profile;
 use App\Services\OnlyFans\FakeOnlyFans;
+use App\Services\Workload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\View\View;
@@ -24,6 +25,7 @@ class DashboardController extends Controller
             'scenarios' => FakeScenario::cases(),
             'handlers' => HandlerMode::cases(),
             'handler' => HandlerMode::current(),
+            'workload' => Workload::class,
             'upstream' => config('services.onlyfans.base_url'),
         ]);
     }
@@ -86,6 +88,24 @@ class DashboardController extends Controller
     public function saved(string $username): JsonResponse
     {
         return response()->json(Profile::where('username', $username)->first());
+    }
+
+    /**
+     * Start the two-account workload, and give its first report.
+     */
+    public function runWorkload(Workload $workload): array
+    {
+        $workload->run();
+
+        return $workload->report();
+    }
+
+    /**
+     * The numbers of the workload, as they are now.
+     */
+    public function workload(Workload $workload): array
+    {
+        return $workload->report();
     }
 
     /**
