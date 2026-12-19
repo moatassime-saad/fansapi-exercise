@@ -15,6 +15,7 @@ use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 // A worker takes the same job 5 times at most, and kills it after 30 seconds.
 // After a crash that the job did not expect, the next try comes 10 seconds later.
@@ -80,7 +81,7 @@ class RefreshProfileJob implements ShouldQueue
 
         match ($outcome) {
             // Saved, or an older answer that changes nothing: the refresh is over.
-            RefreshOutcome::Success, RefreshOutcome::Stale => null,
+            RefreshOutcome::Success, RefreshOutcome::Stale => $profile->planNextRefresh(),
 
             // Rate limited: come back when the pause of the account is over.
             RefreshOutcome::RateLimited => $this->retryIn($this->afterPause($account), $profile->last_error),
@@ -94,6 +95,15 @@ class RefreshProfileJob implements ShouldQueue
             // Trying again cannot help: fail now, with no retry.
             RefreshOutcome::InvalidResponse, RefreshOutcome::PermanentFailure => $this->fail($profile->last_error),
         };
+    }
+
+    /**
+     * Laravel calls this when the job fails for good.
+     * The profile is freed, and it waits for its next normal refresh.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        Profile::find($this->profileId)?->planNextRefresh();
     }
 
     /**

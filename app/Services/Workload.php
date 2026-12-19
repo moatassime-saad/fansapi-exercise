@@ -37,9 +37,6 @@ class Workload
      */
     public function run(): void
     {
-        // Never send this burst to the real site.
-        abort_unless(str_contains(config('services.onlyfans.base_url'), 'fake-onlyfans'), 409, 'The workload only runs against the fake OnlyFans.');
-
         $this->queue(self::ACCOUNT_A, self::ACCOUNT_A_PROFILES, rateLimited: true);
         $this->queue(self::ACCOUNT_B, self::ACCOUNT_B_PROFILES, rateLimited: false);
     }
@@ -77,6 +74,8 @@ class Workload
                 'revision' => 10,
                 'data' => ['likes' => 120000, 'revision' => 10],
                 'last_success_at' => now()->subDay(),
+                // Claimed, so the scheduler does not queue a second job for it.
+                'locked_at' => now(),
             ]);
 
             // The upstream now answers in the new format: 121,000 likes, revision 11.

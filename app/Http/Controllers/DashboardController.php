@@ -11,6 +11,7 @@ use App\Models\RefreshAttempt;
 use App\Services\OnlyFans\FakeOnlyFans;
 use App\Services\Workload;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\View\View;
 use Laravel\Horizon\Contracts\JobRepository;
@@ -62,10 +63,15 @@ class DashboardController extends Controller
     /**
      * Queue a background refresh for one profile.
      */
-    public function refresh(string $username, JobRepository $jobs): array
+    public function refresh(string $username, JobRepository $jobs): array|JsonResponse
     {
         $account = Account::firstOrCreate(['name' => 'Test']);
         $profile = Profile::firstOrCreate(['username' => $username], ['account_id' => $account->id]);
+
+        // Work that is already pending is not queued a second time.
+        if (! $profile->claim()) {
+            return response()->json(['status' => 'A refresh job is already pending for this profile.'], 409);
+        }
 
         // Bus::dispatch gives back the id of the job, so the page can follow it.
         $jobId = Bus::dispatch(new RefreshProfileJob($profile->id));
@@ -99,8 +105,13 @@ class DashboardController extends Controller
     /**
      * Start the two-account workload, and give its first report.
      */
-    public function runWorkload(Workload $workload): array
+    public function runWorkload(Workload $workload): array|JsonResponse
     {
+        // Never send this burst to the real site.
+        if (! str_contains(config('services.onlyfans.base_url'), 'fake-onlyfans')) {
+            return response()->json(['status' => 'The workload only runs against the fake OnlyFans. Set ONLYFANS_BASE_URL to the fake.'], 409);
+        }
+
         $workload->run();
 
         return $workload->report();
@@ -128,8 +139,34 @@ class DashboardController extends Controller
             'last_success_at' => null,
             'last_failed_at' => null,
             'last_error' => null,
+            'next_refresh_at' => null,
+            'locked_at' => null,
         ]);
 
         return $this->saved($username);
+    }
+
+    /**
+     * Move the next refresh of one profile to now, as if its 24 or 72 hours had passed.
+     */
+    public function makeDue(string $username): JsonResponse
+    {
+        Profile::where('username', $username)->update(['next_refresh_at' => now()]);
+
+        return $this->saved($username);
+    }
+
+    /**
+     * Run the scheduler command once, as "php artisan schedule:work" does every minute.
+     */
+    public function runScheduler(): array
+    {
+        Artisan::call('profiles:queue-due');
+
+        return [
+            'scheduler' => trim(Artisan::output()),
+            'profiles_due_now' => Profile::due()->count(),
+            'profiles_with_a_pending_job' => Profile::whereNotNull('locked_at')->count(),
+        ];
     }
 }

@@ -253,6 +253,10 @@
                         <dd id="last_failed_at">—</dd>
                         <dt>Error</dt>
                         <dd id="last_error">—</dd>
+                        <dt>Next refresh</dt>
+                        <dd id="next_refresh_at">—</dd>
+                        <dt>Job pending since</dt>
+                        <dd id="locked_at">—</dd>
                     </dl>
                 </div>
                 <pre class="screen" id="saved-body">Nothing yet.</pre>
@@ -276,6 +280,21 @@
             </div>
             <pre class="screen tall" id="workload-body">Nothing yet.</pre>
             <p class="note" id="workload-note">Not called yet.</p>
+        </section>
+
+        <section class="card" id="schedule">
+            <header>
+                <span class="step">06</span>
+                <h2>Schedule</h2>
+                <span class="status" id="schedule-status">···</span>
+            </header>
+            <p class="hint">Above 100,000 likes a profile is due every 24 hours, the others every 72 hours. The scheduler queues the due profiles, never one with a pending job.</p>
+            <div class="actions">
+                <button type="button" onclick="makeDue()">Make profile due</button>
+                <button type="button" onclick="runScheduler()">Run scheduler</button>
+            </div>
+            <pre class="screen" id="schedule-body">Nothing yet.</pre>
+            <p class="note" id="schedule-note">Not called yet.</p>
         </section>
     </main>
 </div>
@@ -402,6 +421,18 @@
         document.getElementById('last_success_at').textContent = time(profile.last_success_at);
         document.getElementById('last_failed_at').textContent = time(profile.last_failed_at);
         document.getElementById('last_error').textContent = profile.last_error ?? 'null';
+        document.getElementById('next_refresh_at').textContent = time(profile.next_refresh_at);
+        document.getElementById('locked_at').textContent = time(profile.locked_at);
+    }
+
+    // Move the next refresh of the profile to now. The reply is the profile, shown in box 04.
+    async function makeDue() {
+        showSaved(await call('saved', 'POST', `/dashboard/${username()}/due`));
+    }
+
+    // Run the scheduler once. When it queued a job, the saved profile changes a moment later.
+    function runScheduler() {
+        call('schedule', 'POST', '/dashboard/scheduler');
     }
 
     // Start the workload, then read its report every second until every job is finished.
