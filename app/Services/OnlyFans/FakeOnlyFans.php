@@ -22,11 +22,19 @@ class FakeOnlyFans
     }
 
     /**
+     * The scenario in use for one username. The old format when nothing was chosen.
+     */
+    public function scenario(string $username): FakeScenario
+    {
+        return FakeScenario::from(Cache::get($this->key($username), FakeScenario::OldFormat->value));
+    }
+
+    /**
      * Answer the way the upstream would for this username.
      */
     public function respond(string $username): JsonResponse|Response
     {
-        $scenario = FakeScenario::from(Cache::get($this->key($username), FakeScenario::OldFormat->value));
+        $scenario = $this->scenario($username);
 
         return match ($scenario) {
             FakeScenario::OldFormat, FakeScenario::NewFormat => response()->json($this->fixture($scenario)),
