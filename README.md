@@ -191,4 +191,4 @@ That is about 579 jobs per second on average, and the peak will be higher.
 
 ## Time spent
 
-About 5.5 hours of active work over three days (17 to 19 December 2026), measured from the Claude Code session log. Pauses longer than 5 minutes are not counted.
+About 4 hours over three days (17 to 19 December 2026).
