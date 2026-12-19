@@ -11,6 +11,7 @@ use App\Models\RefreshAttempt;
 use App\Services\OnlyFans\FakeOnlyFans;
 use App\Services\Workload;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
@@ -146,6 +147,26 @@ class DashboardController extends Controller
         ]);
 
         return $this->saved($username);
+    }
+
+    /**
+     * Search the saved profiles by username or name, with Scout.
+     */
+    public function search(Request $request): array
+    {
+        return Profile::search($request->query('q', ''))->take(10)->get()
+            ->map->only(['username', 'name', 'likes', 'last_success_at'])
+            ->all();
+    }
+
+    /**
+     * The last 40 lines of the refresh log.
+     */
+    public function log(): array
+    {
+        $file = storage_path('logs/refresh.log');
+
+        return file_exists($file) ? array_slice(file($file, FILE_IGNORE_NEW_LINES), -40) : [];
     }
 
     /**

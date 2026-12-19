@@ -95,6 +95,11 @@
         .status.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
 
         .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+        .actions input {
+            flex: 1; min-width: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--ink); outline: 0;
+            background: transparent; color: var(--ink); font: 500 14px var(--mono);
+        }
+        .actions input:focus { border-color: var(--accent); }
         button {
             padding: 10px 14px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink);
             box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
@@ -310,6 +315,35 @@
             <pre class="screen" id="replay-body">Nothing yet.</pre>
             <p class="note" id="replay-note">Not called yet.</p>
         </section>
+
+        <section class="card" id="search">
+            <header>
+                <span class="step">08</span>
+                <h2>Search</h2>
+                <span class="status" id="search-status">···</span>
+            </header>
+            <p class="hint">Search the saved profiles by username or name, with Scout.</p>
+            <div class="actions">
+                <input id="query" value="madison" spellcheck="false" autocomplete="off">
+                <button type="button" onclick="searchProfiles()">Search</button>
+            </div>
+            <pre class="screen" id="search-body">Nothing yet.</pre>
+            <p class="note" id="search-note">Not called yet.</p>
+        </section>
+
+        <section class="card wide" id="log">
+            <header>
+                <span class="step">09</span>
+                <h2>Refresh log</h2>
+                <span class="status" id="log-status">···</span>
+            </header>
+            <p class="hint">The last 40 lines of storage/logs/refresh.log. One line per request: the account, the profile, the job and the attempt, and no secret.</p>
+            <div class="actions">
+                <button type="button" onclick="loadLog()">Load log</button>
+            </div>
+            <pre class="screen tall" id="log-body">Nothing yet.</pre>
+            <p class="note" id="log-note">Not called yet.</p>
+        </section>
     </main>
 </div>
 
@@ -442,6 +476,17 @@
     // Move the next refresh of the profile to now. The reply is the profile, shown in box 04.
     async function makeDue() {
         showSaved(await call('saved', 'POST', `/dashboard/${username()}/due`));
+    }
+
+    function searchProfiles() {
+        call('search', 'GET', `/dashboard/search?q=${encodeURIComponent(document.getElementById('query').value)}`);
+    }
+
+    // The log is a list of lines: print one per line.
+    async function loadLog() {
+        const lines = JSON.parse(await call('log', 'GET', '/dashboard/log'));
+
+        document.getElementById('log-body').textContent = lines.join('\n') || 'The log is empty.';
     }
 
     // Deliver the same job twice. It takes about 3 seconds, then box 04 shows what is saved.

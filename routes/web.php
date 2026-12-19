@@ -11,6 +11,8 @@ Route::controller(DashboardController::class)->group(function () {
     Route::post('/dashboard/workload', 'runWorkload');
     Route::get('/dashboard/workload', 'workload');
     Route::post('/dashboard/scheduler', 'runScheduler');
+    Route::get('/dashboard/search', 'search');
+    Route::get('/dashboard/log', 'log');
     Route::post('/dashboard/{username}/due', 'makeDue');
     Route::post('/dashboard/{username}/replay', 'replay');
     Route::post('/dashboard/{username}/reset', 'reset');

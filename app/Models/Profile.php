@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 
 #[Fillable([
     'account_id',
@@ -25,6 +26,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Profile extends Model
 {
+    use Searchable;
+
+    /**
+     * The fields Scout searches in.
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return ['username' => $this->username, 'name' => $this->name];
+    }
+
     // Above this many likes a profile is refreshed every 24 hours. All the others every 72 hours.
     public const POPULAR_LIKES = 100000;
 
