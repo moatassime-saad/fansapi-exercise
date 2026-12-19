@@ -55,7 +55,7 @@ So the workers reported completed jobs while the profiles went empty: a complete
 
 ## Evidence
 
-- **Failing tests first.** Commit `4f0faa0` adds the tests, they fail, and commit `88bed0f` is the fix. The broken handler is still in the code, so you can see it again: `PROFILE_HANDLER=broken php artisan test` gives 17 failures out of 31 ([results/tests-before.txt](results/tests-before.txt)). With the fix: 31 passed, 99 assertions ([results/tests-after.txt](results/tests-after.txt)).
+- **Failing tests first.** The tests were written and run on the broken handler before the fix: there were 7 then, 4 failed and 3 passed. The broken handler is still in the code, so you can see it again: `PROFILE_HANDLER=broken php artisan test` gives 17 failures out of 31 ([results/tests-before.txt](results/tests-before.txt)). With the fix: 31 passed, 99 assertions ([results/tests-after.txt](results/tests-after.txt)).
 - **The tests cover** the format bug (old, new and real format), failed requests (429, 500, timeout, 404, a body that is not JSON), invalid likes (missing, negative, not a number, and zero which is valid), duplicate execution, an older answer arriving last, each retry rule, and the 24 / 72 hour schedule.
 - **The workload** below, with the stored data checked after each run.
 
@@ -100,7 +100,7 @@ The workload queues 36 jobs at once: account A has 30 profiles and is rate limit
 
 "Longest wait of a job" is the age of the oldest waiting job: the time from the moment it was queued to its first request to the upstream.
 
-After the fix, account B is finished at second 5 while account A is still rate limited, and account A recovers alone at second 28 ([results/workload-after.txt](results/workload-after.txt), [results/workload-before.txt](results/workload-before.txt)). In between, with the data fix but before the queue fix (commit `b9aa3c3`), account A stayed at 0 of 30 and never recovered, and account B still waited 7 seconds behind it.
+After the fix, account B is finished at second 5 while account A is still rate limited, and account A recovers alone at second 28 ([results/workload-after.txt](results/workload-after.txt), [results/workload-before.txt](results/workload-before.txt)). In between, with the data fix but before the queue fix, account A stayed at 0 of 30 and never recovered, and account B still waited 7 seconds behind it.
 
 ## Timeouts, duplicates and the replay
 
