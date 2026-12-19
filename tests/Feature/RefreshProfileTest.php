@@ -71,12 +71,14 @@ class RefreshProfileTest extends TestCase
         // The real OnlyFans sends no revision, so its profiles never have one.
         $this->profile->update(['revision' => null]);
 
-        Http::fake(['*' => Http::response(['name' => 'Madison Ivy', 'favoritedCount' => 617376])]);
+        // A full answer saved from the real site on 19 December 2026.
+        Http::fake(['*' => Http::response($this->fixture('real_format'))]);
 
         $this->refresh();
 
-        $this->assertSame(617376, $this->profile->likes);
+        $this->assertSame(617384, $this->profile->likes);
         $this->assertSame('Madison Ivy', $this->profile->name);
+        $this->assertCount(87, $this->profile->data, 'The full profile must be saved, not only the likes.');
     }
 
     public function test_a_name_moved_inside_profile_is_saved(): void

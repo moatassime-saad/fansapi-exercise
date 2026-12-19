@@ -57,7 +57,7 @@ class FakeOnlyFans
         $scenario = $this->scenario($username);
 
         return match ($scenario) {
-            FakeScenario::OldFormat, FakeScenario::NewFormat => response()->json($this->fixture($scenario)),
+            FakeScenario::OldFormat, FakeScenario::NewFormat, FakeScenario::RealFormat => response()->json($this->fixture($scenario)),
             FakeScenario::RateLimited => $this->tooManyRequests(),
             FakeScenario::ServerError => response('', 500),
             FakeScenario::Timeout => $this->tooLate(),

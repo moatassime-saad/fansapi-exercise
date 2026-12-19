@@ -13,6 +13,9 @@ enum FakeScenario: string
     // HTTP 200, likes inside a "profile" object, revision 11.
     case NewFormat = 'new_format';
 
+    // HTTP 200, a full answer saved from the real site: 87 fields, likes in "favoritedCount", no revision.
+    case RealFormat = 'real_format';
+
     // HTTP 429, with no Retry-After header.
     case RateLimited = 'rate_limited';
 
